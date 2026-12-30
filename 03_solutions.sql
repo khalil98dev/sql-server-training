@@ -225,4 +225,19 @@ order by numberOfOrders,e.id asc
 -- 20. List the active products whose total stock in all warehouses is below 200 (id, name, total), lowest first, then by id.
 --    Check: 8 rows. First row: 14 | Gaufrettes noisette x36 | 1
 
+select distinct p.id,p.name,SUM(s.quantity) as total from products p 
+left join stock s on p.id = s.product_id
+                      and p.is_active = 1                      
+group by p.id,p.name
+having SUM(s.quantity)<200
+order by total, p.id; 
+
+
+
+-- ========== LEVEL 4: SUBQUERIES AND CTEs ==========
+
+-- 21. List the products that cost more than the average unit_price of their own category (id, name, unit_price), ordered by id.
+--    Check: 22 rows. First row: 1 | Spaghetti 500g x20 | 1500.00
+
+
 
