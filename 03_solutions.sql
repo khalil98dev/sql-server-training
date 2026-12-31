@@ -240,4 +240,66 @@ order by total, p.id;
 --    Check: 22 rows. First row: 1 | Spaghetti 500g x20 | 1500.00
 
 
+with categoryAverage  as
+(
+    select c.id,c.name,AVG(p.unit_price)as avr 
+        from products p inner join categories c on c.id = p.category_id
+                     group by c.id,c.name
+
+)
+select p.id,p.name,p.unit_price 
+from products p inner join categoryAverage r on p.category_id = r.id
+where p.unit_price> avr
+order by p.id 
+
+
+
+
+-- 22. Find the customers who ordered before, but whose last order is older than 2025-07-01. Show id, name and last order date, oldest first, then by id.
+--    Check: 33 rows. First row: 261 | Superette El Nour 261 | 2024-09-01
+
+
+select c.id as customerId, c.name ,Max(o.order_date) as lastOrder
+from customers c
+inner join orders o on o.customer_id = c.id    
+group by c.id,c.name
+having max(o.order_date) < '2025-07-01'
+order by lastOrder,c.id desc
+
+
+
+
+-- 23. Show the 10 customers who owe us the most: value of delivered orders minus payments received (id, name, balance). Round each order total to 2 decimals first.
+--    Check: 10 rows. First row: 10 | Grossiste El Baraka 10 | 2982057.72
+
+
+WITH orderTotals as
+
+(
+    select  i.order_id,o.customer_id as customerId,
+    SUM(CAST((i.quantity * i.unit_price *(1-i.discount_pct/100.0)) as decimal(18,2))) as total
+    from orders o 
+    inner join order_items i on i.order_id = o.id
+    where o.status ='DELIVERED'
+    group by order_id,o.customer_id
+
+),
+Paid as 
+(
+    select p.order_id,SUM(p.amount) as paid from payments p 
+    group by order_id
+
+)
+select top 10 
+
+c.id,c.name,  sum(t.total - coalesce(p.paid, 0)) as balance
+from customers c
+inner join orderTotals t on t.customerId = c.id 
+left join Paid p on p.order_id = t.order_id
+group by c.id,c.name 
+order by balance desc;
+
+
+
+
 
